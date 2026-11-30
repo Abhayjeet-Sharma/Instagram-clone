@@ -611,7 +611,8 @@ export default function Home() {
       -------------------------------------------------- */}
 
       {selectedPost && (
-        <div className="fixed inset-0 z-[100] bg-black">
+        <div className="fixed inset-0 z-[100] bg-black/30 backdrop-blur-md">
+
 
           {/* CLOSE BUTTON */}
 

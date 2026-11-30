@@ -5,51 +5,41 @@ import { createSession, SESSION_COOKIE_NAME } from "@/lib/session";
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
+    const { email, password } = await request.json();
 
-    const { email, password } = body;
-
-    // Validate input types
     if (typeof email !== "string" || typeof password !== "string") {
-      return NextResponse.json(
-        { error: "Email and password are required" },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: "Email and password are required" }, { status: 400 });
     }
 
     const normalizedEmail = email.trim().toLowerCase();
-
     if (!normalizedEmail || !password) {
-      return NextResponse.json(
-        { error: "Email and password are required" },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: "Email and password are required" }, { status: 400 });
     }
 
-    // Find user by email
     const result = await pool.query(
-      `SELECT id, username, email, password_hash
-       FROM users
-       WHERE LOWER(email) = LOWER($1)`,
-      [normalizedEmail],
+      `SELECT id, username, email, password_hash, is_verified
+       FROM users WHERE email = $1`,
+      [normalizedEmail]
     );
 
-    if (result.rows.length === 0) {
+    const user = result.rows[0];
+    const invalid = NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
+
+    if (!user) return invalid;
+
+    if (!user.password_hash) {
       return NextResponse.json(
-        { error: "Invalid email or password" },
-        { status: 401 },
+        { error: "This account uses Google sign-in. Please continue with Google." },
+        { status: 400 }
       );
     }
 
-    const user = result.rows[0];
+    if (!(await bcrypt.compare(password, user.password_hash))) return invalid;
 
-    // Compare submitted password with stored hash
-    const isPasswordValid = await bcrypt.compare(password, user.password_hash);
-
-    if (!isPasswordValid) {
+    if (!user.is_verified) {
       return NextResponse.json(
-        { error: "Invalid email or password" },
-        { status: 401 },
+        { error: "Please verify your email first.", needsVerification: true, email: user.email },
+        { status: 403 }
       );
     }
 
@@ -58,11 +48,7 @@ export async function POST(request: NextRequest) {
     const response = NextResponse.json({
       success: true,
       message: "Login successful",
-      user: {
-        id: user.id,
-        username: user.username,
-        email: user.email,
-      },
+      user: { id: user.id, username: user.username, email: user.email },
     });
 
     response.cookies.set(SESSION_COOKIE_NAME, token, {
@@ -76,10 +62,6 @@ export async function POST(request: NextRequest) {
     return response;
   } catch (error) {
     console.error("Login error:", error);
-
-    return NextResponse.json(
-      { error: "Something went wrong during login" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Something went wrong during login" }, { status: 500 });
   }
 }
