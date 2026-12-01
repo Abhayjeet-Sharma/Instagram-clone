@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Image from "next/image";
+import { headers } from "next/headers";
 
 export const instant = false;
 
@@ -30,9 +31,22 @@ interface ProfilePost {
 export default async function ProfilePage({ params }: Props) {
   const { username } = await params;
 
-  const baseUrl =
-    process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+  // Get the deployed application URL from the incoming request
+  const headersList = await headers();
+  const host =
+    headersList.get("x-forwarded-host") ??
+    headersList.get("host");
 
+  const protocol =
+    headersList.get("x-forwarded-proto") ?? "https";
+
+  if (!host) {
+    throw new Error("Unable to determine application URL");
+  }
+
+  const baseUrl = `${protocol}://${host}`;
+
+  // Fetch user profile
   const profileResponse = await fetch(
     `${baseUrl}/api/users/${encodeURIComponent(username)}`,
     { cache: "no-store" }
@@ -49,6 +63,7 @@ export default async function ProfilePage({ params }: Props) {
   const profileData = await profileResponse.json();
   const profile: UserProfile = profileData.user;
 
+  // Fetch user posts
   const postsResponse = await fetch(
     `${baseUrl}/api/users/${encodeURIComponent(username)}/posts?limit=50`,
     { cache: "no-store" }
