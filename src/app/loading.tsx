@@ -3,9 +3,9 @@ import Image from "next/image";
 
 export default function Loading() {
   return (
-    <main className="min-h-screen bg-black flex flex-col items-center justify-center">
+    <main className="min-h-screen flex flex-col items-center justify-center">
       <Image
-        src="/lumaNeon.png"
+        src="/lumaNeon2.png"
         alt="Luma"
         width={140}
         height={50}
