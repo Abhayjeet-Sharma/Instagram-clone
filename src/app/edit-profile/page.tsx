@@ -149,7 +149,7 @@ export default function EditProfilePage() {
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-black p-8 text-center text-white">
+      <main className="min-h-screen p-8 text-center text-white">
         Loading profile...
       </main>
     );
@@ -157,14 +157,14 @@ export default function EditProfilePage() {
 
   if (!profile) {
     return (
-      <main className="min-h-screen bg-black p-8 text-center text-white">
+      <main className="min-h-scree p-8 text-center text-white">
         {error || "Profile not found."}
       </main>
     );
   }
 
   return (
-    <main className="min-h-screen bg-black px-4 py-10 text-white">
+    <main className="min-h-screen px-4 py-10 text-white">
       <div className="mx-auto max-w-xl">
         <h1 className="mb-8 text-2xl font-semibold">
           Edit Profile

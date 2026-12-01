@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import GoogleButton from "../components/GoogleButton";
+import Image from "next/image";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -38,9 +39,16 @@ export default function RegisterPage() {
 
   return (
     <main className="min-h-screen flex items-center justify-center p-4">
-      <div className="w-full max-w-md border rounded-xl p-8 shadow-sm">
-        <h1 className="text-3xl font-bold text-center mb-2">Instagram Clone</h1>
-        <p className="text-gray-500 text-center mb-8">Create your account</p>
+      <div className="w-full max-w-md border border-pink-600 rounded-xl p-8 shadow-sm bg-gradient-to-br from-pink-600 via-purple-600 to-purple-400">
+              <div className="flex justify-center"><Image
+                      src="/lumaNeon2.png"
+                      alt="Luma"
+                      width={140}
+                      height={50}
+                      priority
+                      className="animate-pulse object-contain"
+                    /></div>
+        <p className="text-white text-center mb-8">Create your account</p>
 
         <GoogleButton label="Sign up with Google" />
 

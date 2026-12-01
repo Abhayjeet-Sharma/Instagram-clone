@@ -9,7 +9,7 @@ export async function sendVerificationEmail(
   const { data, error } = await resend.emails.send({
     from: process.env.EMAIL_FROM!,
     to: email,
-    subject: "Verify your Instagram Clone account",
+    subject: "Verify your Luma account",
     html: `
       <div style="font-family: Arial; padding: 20px;">
         <h2>Email Verification</h2>
