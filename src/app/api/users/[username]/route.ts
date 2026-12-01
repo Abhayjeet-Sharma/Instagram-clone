@@ -1,12 +1,15 @@
 
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import pool from "@/lib/db";
 
 interface Props {
   params: Promise<{ username: string }>;
 }
 
-export async function GET(request:NextRequest,{ params }: Props) {
+export async function GET(
+  request: Request,
+  { params }: Props
+) {
   try {
     const { username } = await params;
 
@@ -18,7 +21,14 @@ export async function GET(request:NextRequest,{ params }: Props) {
     }
 
     const result = await pool.query(
-      `SELECT *
+      `SELECT
+        id,
+        username,
+        display_name,
+        bio,
+        created_at,
+        profile_picture,
+        profile_picture_type
        FROM users
        WHERE LOWER(username) = LOWER($1)`,
       [username]
@@ -30,15 +40,22 @@ export async function GET(request:NextRequest,{ params }: Props) {
         { status: 404 }
       );
     }
+
     const user = result.rows[0];
 
     const profilePicture = user.profile_picture
       ? `data:${user.profile_picture_type};base64,${user.profile_picture.toString("base64")}`
       : null;
 
-    user.profile_picture = profilePicture
     return NextResponse.json({
-      user: result.rows[0],
+      user: {
+        id: user.id,
+        username: user.username,
+        display_name: user.display_name,
+        bio: user.bio,
+        created_at: user.created_at,
+        profile_picture: profilePicture,
+      },
     });
 
   } catch (error) {
