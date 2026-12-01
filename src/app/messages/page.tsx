@@ -144,12 +144,14 @@ export default function MessagesPage() {
   useEffect(() => {
     if (!selected) return;
 
+  const conversationId = selected.conversation_id;
+
     let active = true;
 
     async function loadMessages() {
       try {
         const response = await fetch(
-          `/api/conversations/${selected.conversation_id}/messages`
+          `/api/conversations/${conversationId}/messages`
         );
 
         const data = await response.json();
@@ -163,7 +165,7 @@ export default function MessagesPage() {
     }
 
     const joinRoom = () => {
-      socket.emit("join_conversation", selected.conversation_id);
+      socket.emit("join_conversation", conversationId);
     };
 
     if (socket.connected) {
