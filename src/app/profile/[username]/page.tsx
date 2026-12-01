@@ -60,7 +60,11 @@ export default async function ProfilePage({ params }: Props) {
     throw new Error("Failed to fetch profile");
   }
 
-  const profileData = await profileResponse.json();
+  const profileText = await profileResponse.text();
+
+console.log("PROFILE API RESPONSE:", profileResponse.status, profileText);
+
+const profileData = JSON.parse(profileText);
   const profile: UserProfile = profileData.user;
 
   // Fetch user posts
@@ -73,7 +77,11 @@ export default async function ProfilePage({ params }: Props) {
     throw new Error("Failed to fetch profile posts");
   }
 
-  const postsData = await postsResponse.json();
+  const postsText = await postsResponse.text();
+
+console.log("POSTS API RESPONSE:", postsResponse.status, postsText);
+
+const postsData = JSON.parse(postsText);
   const posts: ProfilePost[] = postsData.posts;
 
   return (
