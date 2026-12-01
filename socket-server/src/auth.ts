@@ -1,48 +1,57 @@
-import { createHash } from "crypto";
+
+import { createHmac, timingSafeEqual } from "crypto";
 import { Socket } from "socket.io";
-import pool from "./db";
 
-const SESSION_COOKIE_NAME = "session";
-
-function hashSessionToken(token: string) {
-  return createHash("sha256").update(token).digest("hex");
-}
-
-function getCookie(cookieHeader: string, name: string): string | null {
-  const cookies = cookieHeader.split(";");
-
-  for (const cookie of cookies) {
-    const [key, ...value] = cookie.trim().split("=");
-
-    if (key === name) {
-      return decodeURIComponent(value.join("="));
-    }
-  }
-
-  return null;
+interface SocketTokenPayload {
+  sub: string;
+  exp: number;
 }
 
 export async function authenticateSocket(socket: Socket) {
-  const cookieHeader = socket.handshake.headers.cookie;
+  try {
+    const secret = process.env.SOCKET_AUTH_SECRET;
+    if (!secret) {
+      throw new Error("SOCKET_AUTH_SECRET is missing");
+    }
 
-  if (!cookieHeader) return null;
+    const token = socket.handshake.auth?.token;
 
-  const token = getCookie(cookieHeader, SESSION_COOKIE_NAME);
+    if (typeof token !== "string") return null;
 
-  if (!token) return null;
+    const parts = token.split(".");
+    if (parts.length !== 2) return null;
 
-  const tokenHash = hashSessionToken(token);
+    const [payloadPart, signature] = parts;
 
-  const result = await pool.query(
-    `SELECT users.id
-     FROM sessions
-     JOIN users ON users.id = sessions.user_id
-     WHERE sessions.token_hash = $1
-       AND sessions.expires_at > CURRENT_TIMESTAMP`,
-    [tokenHash]
-  );
+    const expectedSignature = createHmac("sha256", secret)
+      .update(payloadPart)
+      .digest();
 
-  if (result.rows.length === 0) return null;
+    const receivedSignature = Buffer.from(signature, "base64url");
 
-  return result.rows[0].id as string;
+    if (
+      receivedSignature.length !== expectedSignature.length ||
+      !timingSafeEqual(receivedSignature, expectedSignature)
+    ) {
+      return null;
+    }
+
+    const payload = JSON.parse(
+      Buffer.from(payloadPart, "base64url").toString("utf8")
+    ) as SocketTokenPayload;
+
+    if (
+      typeof payload.sub !== "string" ||
+      !payload.sub ||
+      typeof payload.exp !== "number" ||
+      payload.exp <= Math.floor(Date.now() / 1000)
+    ) {
+      return null;
+    }
+
+    return payload.sub;
+  } catch (error) {
+    console.error("Socket authentication error:", error);
+    return null;
+  }
 }
